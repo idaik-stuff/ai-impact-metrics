@@ -1,0 +1,13 @@
+{
+  "team_size": 5,
+  "sources": ["pull_request", "deployment", "incident", "pulse"],
+  "pr_line_limit": 200,
+  "idle_pr_hours": 48,
+  "hotfix_window_hours": 48,
+  "baseline_weeks": 4,
+  "min_sample": 3,
+  "min_failures": 2,
+  "min_pulse_responses": 4,
+  "direction_tolerance": 0.10,
+  "redact_names": []
+}
