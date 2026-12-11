@@ -57,6 +57,11 @@ did as well as Sonnet 5.5, at about a tenth of the price:
 Measured in December 2026 on a 13-line PR, with part of the prompt already cached. Larger PRs cost more. To change the
 model, edit `model` in `.claude/agents/pr-diff-judge.md`.
 
+## Other systems
+
+[`adapters/azure-jira-teams`](adapters/azure-jira-teams) is the same design on Azure DevOps, Jira and Microsoft Teams,
+through MCP. The connections are not tested, because I no longer have access to those systems.
+
 ## How it works
 
 ```mermaid

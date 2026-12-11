@@ -1,0 +1,38 @@
+# Azure Pipelines: PR checks. Add it as a build validation policy on the main branch, as optional,
+# so it warns and never blocks. A person always makes the final call.
+trigger: none
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - checkout: self
+    fetchDepth: 0
+
+  - bash: |
+      limit=200
+      target="origin/${SYSTEM_PULLREQUEST_TARGETBRANCH#refs/heads/}"
+      lines=$(git diff --numstat "$target...HEAD" -- . ':!*lock.json' ':!*.lock' ':!*.svg' |
+              awk '{ n += $1 + $2 } END { print n + 0 }')
+      if [ "$lines" -gt "$limit" ]; then
+        echo "##vso[task.logissue type=warning]This PR changes $lines lines (limit: $limit). Can it be split?"
+      fi
+    displayName: PR size
+
+  # The AI judge. Needs the secret variable ANTHROPIC_API_KEY. Its result appears in the build summary.
+  # The agent is read from the target branch, so a PR can't rewrite its own judge.
+  - bash: |
+      target="origin/${SYSTEM_PULLREQUEST_TARGETBRANCH#refs/heads/}"
+      npm install -g @anthropic-ai/claude-code
+      mkdir -p "$AGENT_TEMPDIRECTORY/judge/.claude/agents" && cd "$AGENT_TEMPDIRECTORY/judge"
+      git -C "$BUILD_SOURCESDIRECTORY" show "$target:.claude/agents/pr-diff-judge.md" > .claude/agents/pr-diff-judge.md
+      git -C "$BUILD_SOURCESDIRECTORY" diff "$target...HEAD" > pr.diff
+      git -C "$BUILD_SOURCESDIRECTORY" log --format=%B "$target..HEAD" > pr.txt
+      echo "Judge the PR described in pr.txt, with the diff in pr.diff. There is no checkout." |
+        claude -p --agent pr-diff-judge --tools Read,Grep,Glob > judge.md
+      echo "##vso[task.uploadsummary]$PWD/judge.md"
+    displayName: AI judge (pre-filter only)
+    condition: and(succeeded(), eq(variables['RUN_AI_JUDGE'], 'true'))
+    continueOnError: true
+    env:
+      ANTHROPIC_API_KEY: $(ANTHROPIC_API_KEY)
