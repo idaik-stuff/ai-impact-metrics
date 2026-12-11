@@ -46,6 +46,17 @@ changes, four scores, and each problem with the line that shows it. It never app
 To use it, add a repository secret called `ANTHROPIC_API_KEY`. Each run costs money, so it only judges PRs opened by
 the owner of the repository.
 
+**Recommended model: Claude Haiku 5.5**, for its balance of quality and cost. It is the default. In the judge evals it
+did as well as Sonnet 5.5, at about a tenth of the price:
+
+| Model | Evals passed | Cost of one small PR |
+|---|---|---|
+| **Haiku 5.5** | 5 of 5 | about $0.002 |
+| Sonnet 5.5 | 5 of 5 | about $0.017 |
+
+Measured in December 2026 on a 13-line PR, with part of the prompt already cached. Larger PRs cost more. To change the
+model, edit `model` in `.claude/agents/pr-diff-judge.md`.
+
 ## How it works
 
 ```mermaid
