@@ -38,6 +38,14 @@ data and write the report themselves.
 | `pr-diff-judge` | Scores a diff on scope, duplication, noise and tests |
 | `report-reviewer` | Challenges the report before anyone reads it |
 
+## Judge every PR
+
+`.github/workflows/judge.yml` runs the judge when you open or update a PR, and leaves one comment: how many lines it
+changes, four scores, and each problem with the line that shows it. It never approves or blocks.
+
+To use it, add a repository secret called `ANTHROPIC_API_KEY`. Each run costs money, so it only judges PRs opened by
+the owner of the repository.
+
 ## How it works
 
 ```mermaid
@@ -60,6 +68,9 @@ flowchart LR
   `insufficient data`.
 - **The judge is tested.** `python evals/judge/run.py` runs it on PRs with known problems, including one that tries to
   talk it into a perfect score.
+- **The judge has to show its evidence.** A script drops any problem whose quoted line is not in the PR.
+- **A PR doesn't write its own judge.** The judge's instructions come from the main branch, it can only read files, and
+  it never sees the permission to comment.
 - **PR count doesn't vote.** It is shown, but it can't make a week look better.
 
 ## Limits
@@ -70,6 +81,7 @@ flowchart LR
   tokens, which Claude Code can export [through OpenTelemetry](https://code.claude.com/docs/en/monitoring-usage).
 - Redaction finds emails, links, phone numbers, mentions and the names listed in `redact_names`. It will miss others.
 - Times are calendar hours, so weekends count. A rebase after opening a PR inflates `iterations`.
+- Someone with write access can still edit the workflow file in their PR. It is a pre-filter, not a security control.
 - The judge evals are five small cases: a safety net, not a benchmark.
 
 ## Tests

@@ -14,7 +14,7 @@ from pathlib import Path
 
 from events import when
 
-SKIP = re.compile(r"(^|/)(node_modules|dist|build|vendor)/|lock(\.json|\.yaml)?$|\.(min\.js|map|svg|snap)$")
+SKIP = re.compile(r"(^|/)(node_modules|dist|build|vendor)/|[.-]lock(\.json|\.yaml)?$|\.(min\.js|map|svg|snap)$")
 
 
 def git(repo, *args, check=True):

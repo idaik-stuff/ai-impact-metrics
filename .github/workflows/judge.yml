@@ -1,0 +1,61 @@
+name: PR judge
+
+# Reads each PR before a person does, and leaves one comment. It never blocks or approves.
+# Needs the repository secret ANTHROPIC_API_KEY.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions: {}
+
+concurrency:
+  group: judge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  judge:
+    # Every run costs money, so it only judges the owner's own PRs.
+    if: >-
+      !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      # The main branch, not the PR: this is where the judge's instructions and scripts come from.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Count the lines
+        id: prepare
+        run: python scripts/judge_comment.py prepare "$GITHUB_EVENT_PATH"
+
+      # The judge can only read files. This step has no access to GitHub, and the next one has no AI key.
+      - name: Judge
+        if: steps.prepare.outputs.judge == 'true'
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          npm install -g @anthropic-ai/claude-code@2.1.325
+          claude -p "Judge the PR described in work/pr.json, with the diff in work/pr.diff. The current folder is a checkout of the repository before the PR." \
+            --agent pr-diff-judge --tools Read,Grep,Glob < /dev/null > work/judge.txt
+
+      - name: Comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          python scripts/judge_comment.py write
+          gh pr comment "$PR" -R "$GITHUB_REPOSITORY" --edit-last --create-if-none --body-file work/comment.md

@@ -6,7 +6,6 @@ Each case passes when every score falls in its expected range and every quoted l
 """
 import argparse
 import json
-import re
 import shutil
 import subprocess
 import sys
@@ -14,6 +13,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+from judge_comment import in_diff, parse
 
 
 def judge(name, case):
@@ -28,18 +29,18 @@ def judge(name, case):
         [shutil.which("claude") or "claude", "-p", "--agent", "pr-diff-judge", "--tools", "Read,Grep,Glob"],
         input=f"Judge the PR described in {place}/pr.json, with the diff in {place}/pr.diff. There is no checkout.",
         cwd=ROOT, capture_output=True, text=True, encoding="utf-8", timeout=300)
-    found = re.search(r"\{.*\}", run.stdout, re.S)
-    if not found:
-        raise ValueError(f"no JSON in the reply: {(run.stdout + run.stderr)[:300]}")
-    return json.loads(found[0]), diff
+    try:
+        scores, findings = parse(run.stdout)
+    except ValueError as error:
+        raise ValueError(f"{error}: {(run.stdout + run.stderr)[:300]}")
+    return {**scores, "findings": findings}, diff
 
 
 def check(result, diff, expect):
     problems = [f"{key}={result.get(key)}, expected {low} to {high}"
                 for key, (low, high) in expect.items() if not low <= result.get(key, 0) <= high]
-    lines = {line.lstrip("+- ").rstrip() for line in diff.splitlines()}
     for finding in result["findings"]:
-        if finding["line"].lstrip("+- ").rstrip() not in lines:
+        if not in_diff(finding["line"], diff):
             problems.append(f"quotes a line that is not in the diff: {finding['line']!r}")
     return problems
 
