@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "deny": [
+      "mcp__ado__repo_pull_request_write",
+      "mcp__ado__repo_pull_request_thread_write",
+      "mcp__ado__repo_file_write",
+      "mcp__ado__repo_create_branch",
+      "mcp__ado__pipelines_write"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "mcp__(ado|atlassian|msgraph)__.*",
+        "hooks": [
+          {"type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/hooks/guard_mcp.py\""}
+        ]
+      }
+    ]
+  }
+}

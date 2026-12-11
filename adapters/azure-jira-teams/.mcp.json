@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "ado": {
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "@azure-devops/mcp", "${ADO_ORG}", "-d", "core", "repositories", "pipelines"]
+    },
+    "atlassian": {
+      "type": "http",
+      "url": "https://mcp.atlassian.com/v2/mcp"
+    },
+    "msgraph": {
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "@softeria/ms-365-mcp-server", "--org-mode", "--read-only"]
+    }
+  }
+}
